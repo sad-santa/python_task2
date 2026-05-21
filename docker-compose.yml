@@ -1,0 +1,47 @@
+services:
+  api:
+    build: .
+    container_name: image_classifier_api
+    command: uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: sqlite:///./data/app.sqlite3
+      CLASSIFIER_DEVICE: auto
+      CLASSIFIER_TOP_K: 5
+      WORKER_SLEEP_SECONDS: 1
+    volumes:
+      - ./data:/app/data
+      - torch_cache:/root/.cache/torch
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  worker:
+    build: .
+    container_name: image_classifier_worker
+    command: uv run python -m app.worker
+    environment:
+      DATABASE_URL: sqlite:///./data/app.sqlite3
+      CLASSIFIER_DEVICE: auto
+      CLASSIFIER_TOP_K: 5
+      WORKER_SLEEP_SECONDS: 1
+    volumes:
+      - ./data:/app/data
+      - torch_cache:/root/.cache/torch
+    depends_on:
+      - api
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+volumes:
+  torch_cache:

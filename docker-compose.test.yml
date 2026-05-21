@@ -1,0 +1,23 @@
+services:
+  tests:
+    build: .
+    container_name: image_classifier_tests
+    command: uv run --group dev pytest -q
+    environment:
+      DATABASE_URL: sqlite:///./data/test.sqlite3
+      CLASSIFIER_DEVICE: auto
+      CLASSIFIER_TOP_K: 5
+    volumes:
+      - ./data:/app/data
+      - ./tests:/app/tests
+      - torch_cache:/root/.cache/torch
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+volumes:
+  torch_cache:

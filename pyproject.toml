@@ -1,0 +1,53 @@
+[project]
+name = "image-classifier-service"
+version = "0.2.0"
+description = "Async image classification service with FastAPI, SQLite, Docker, uv and CUDA PyTorch"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "sqlalchemy>=2.0.0",
+    "pydantic-settings>=2.4.0",
+    "pillow>=10.0.0",
+    "python-multipart>=0.0.9",
+    "torch>=2.7.0",
+    "torchvision>=0.22.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+    "httpx>=0.27.0",
+    "ruff>=0.6.0",
+]
+
+[tool.uv]
+# Важно: проект рассчитан на Linux/Windows, где доступны CUDA wheels PyTorch.
+# На macOS CUDA-сборок PyTorch нет, поэтому macOS специально не включён.
+environments = ["sys_platform == 'linux'", "sys_platform == 'win32'"]
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cu128", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+]
+torchvision = [
+    { index = "pytorch-cu128", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+    "model: tests that run the real torchvision model and may download weights",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
